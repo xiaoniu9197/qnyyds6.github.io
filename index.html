@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>卡密验证程序</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 100%;
+      background: #ffffff;
+      text-align: center;
+      color: #000000;
+    }
+
+    .title {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .divider {
+      width: 100%;
+      height: 3px;
+      border-top: 3px dashed #000000;
+      margin-bottom: 15px;
+    }
+
+    .menu-tip {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    .update-title {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    .update-item {
+      font-size: 32px;
+      margin-bottom: 30px;
+    }
+
+    .prompt {
+      font-size: 32px;
+      margin-bottom: 30px;
+      line-height: 1.4;
+    }
+
+    .input-box {
+      width: 80%;
+      height: 80px;
+      border: 4px solid #000000;
+      border-radius: 20px;
+      font-size: 24px;
+      padding: 0 20px;
+      margin-bottom: 30px;
+      background: #ffffff;
+      outline: none;
+    }
+
+    .verify-btn {
+      width: 200px;
+      height: 100px;
+      border: 4px solid #000000;
+      background: #ffffff;
+      font-size: 40px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .verify-btn:active {
+      background: #f0f0f0;
+    }
+
+    .result-popup {
+      position: fixed;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #000000;
+      color: #ffffff;
+      padding: 15px 30px;
+      font-size: 24px;
+      border-radius: 10px;
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">卡密验证程序</div>
+    <div class="divider"></div>
+    <div class="menu-tip">摁音量加键呼出菜单</div>
+    <div class="update-title">本次更新内容</div>
+    <div class="update-item">1.更新了功能</div>
+    <div class="prompt">请在下方输入您购买卡密<br>以此进行验证</div>
+    <input type="text" id="cardInput" class="input-box" placeholder="输入卡密">
+    <br>
+    <button class="verify-btn" onclick="verifyCard()">验证</button>
+  </div>
+
+  <div class="result-popup" id="resultPopup"></div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      try {
+        const savedKey = window.Android.readSP("kami");
+        if (savedKey) {
+          document.getElementById('cardInput').value = savedKey;
+        }
+      } catch (e) {}
+    });
+
+    function verifyCard() {
+      const input = document.getElementById('cardInput');
+      const card = input.value.trim();
+      if (!card) {
+        showResult('请输入卡密');
+        return;
+      }
+      // 本地验证逻辑：固定卡密为 54188
+      if (card === '54188') {
+        onCardVerify(true, 'ok');
+      } else {
+        onCardVerify(false, '卡密错误');
+      }
+    }
+
+    function onCardVerify(success, message) {
+      if (success && message === 'ok') {
+        const key = document.getElementById('cardInput').value;
+        try {
+          window.Android.writeSP("kami", key);
+        } catch (e) {}
+        showResult('验证成功');
+        setTimeout(() => {
+          try {
+            window.Android.close('{#id#}');
+          } catch (e) {
+            // 如果没有 Android 环境，就隐藏弹窗
+            document.querySelector('.container').style.display = 'none';
+          }
+        }, 800);
+      } else {
+        showResult(message || '验证失败');
+      }
+    }
+
+    function showResult(msg) {
+      const box = document.getElementById('resultPopup');
+      box.innerText = msg;
+      box.style.display = 'block';
+      setTimeout(() => {
+        box.style.display = 'none';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
